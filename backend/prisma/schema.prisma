@@ -106,3 +106,27 @@ model TreeMeasurement {
 
   @@map("tree_measurements")
 }
+
+/// Blockchain integrity record — one per UploadBatch after anchoring on Polygon Amoy.
+/// Stores only hashes and metadata. Never stores private keys or raw data.
+model BlockchainRecord {
+  id                  String    @id @default(uuid())
+  report_id           String    @unique              // corresponds to UploadBatch.id
+  report_hash         String    @db.VarChar(64)     // SHA-256 hex (64 chars)
+  blockchain_network  String    @default("amoy")
+  chain_id            Int       @default(80002)
+  contract_address    String    @default("")
+  transaction_hash    String?   @db.VarChar(66)
+  block_number        Int?
+  explorer_url        String?
+  methodology_version String    @default("CarbonOracle-MRV-v1.0")
+  calculation_version String    @default("CarbonOracle-Calc-v1.0")
+  status              String    @default("PENDING") // PENDING | SUBMITTED | CONFIRMED | FAILED
+  failure_reason      String?   @db.Text
+  recorded_at         DateTime?
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
+
+  @@map("blockchain_records")
+}
+

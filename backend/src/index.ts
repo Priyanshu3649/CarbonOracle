@@ -18,12 +18,14 @@ app.get('/health', (req, res) => {
 });
 
 import authRouter from './routes/auth';
+import blockchainRouter from './routes/blockchain';
 
 app.use('/api/auth', authRouter);
 app.use('/api/plots', plotsRouter);
 app.use('/api/species', speciesRouter);
 app.use('/api/trees', treesRouter);
 app.use('/api/analytics', analyticsRouter);
+app.use('/api/blockchain', blockchainRouter);
 
 import http from 'http';
 import { setupWebSocketServer } from './websocket';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileUp, PenTool, Trees, Map, LeafyGreen, Settings } from 'lucide-react';
+import { LayoutDashboard, FileUp, PenTool, Trees, Map, LeafyGreen, Settings, Link2 } from 'lucide-react';
 
 const Sidebar = () => {
   const navItems = [
@@ -10,6 +10,7 @@ const Sidebar = () => {
     { name: 'Tree Records', path: '/trees', icon: Trees },
     { name: 'Plots', path: '/plots', icon: Map },
     { name: 'Species Master', path: '/species', icon: LeafyGreen },
+    { name: 'Blockchain', path: '/blockchain', icon: Link2 },
   ];
 
   return (

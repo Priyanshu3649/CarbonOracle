@@ -8,6 +8,7 @@ import ManualEntry from './pages/ManualEntry';
 import TreeRecords from './pages/TreeRecords';
 import { Plots, Species } from './pages/SimplePages';
 import Login from './pages/Login';
+import BlockchainReports from './pages/BlockchainReports';
 import { AuthProvider, useAuth } from './lib/AuthContext';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -49,6 +50,7 @@ export default function App() {
                     <Route path="/trees" element={<TreeRecords />} />
                     <Route path="/plots" element={<Plots />} />
                     <Route path="/species" element={<Species />} />
+                    <Route path="/blockchain" element={<BlockchainReports />} />
                   </Routes>
                 </AppLayout>
               </ProtectedRoute>

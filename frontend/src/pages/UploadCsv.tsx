@@ -3,16 +3,18 @@ import Papa from 'papaparse';
 import api from '../lib/api';
 import { UploadCloud, CheckCircle } from 'lucide-react';
 import SearchableSelect from '../components/SearchableSelect';
+import BlockchainStatus from '../components/BlockchainStatus';
 
 export default function UploadCsv() {
   const [file, setFile] = useState<File | null>(null);
   const [data, setData] = useState<any[]>([]);
   const [plots, setPlots] = useState<any[]>([]);
   const [species, setSpecies] = useState<any[]>([]);
-  
+
   const [plotId, setPlotId] = useState('');
-  const [speciesId, setSpeciesId] = useState(''); // Bulk assign species for this demo
+  const [speciesId, setSpeciesId] = useState('');
   const [uploadErrors, setUploadErrors] = useState<any[]>([]);
+  const [uploadResult, setUploadResult] = useState<{ batchId: string; successCount: number } | null>(null);
 
   useEffect(() => {
     api.get('/plots').then(res => setPlots(res.data)).catch(console.error);
@@ -24,6 +26,7 @@ export default function UploadCsv() {
     if (!uploadedFile) return;
     setFile(uploadedFile);
     setUploadErrors([]);
+    setUploadResult(null);
 
     if (uploadedFile.name.endsWith('.json')) {
       const reader = new FileReader();
@@ -35,7 +38,7 @@ export default function UploadCsv() {
           } else {
             alert('Invalid JSON format. Expected an array of records.');
           }
-        } catch (err) {
+        } catch {
           alert('Failed to parse JSON file.');
         }
       };
@@ -46,7 +49,7 @@ export default function UploadCsv() {
         skipEmptyLines: true,
         complete: (results) => {
           setData(results.data);
-        }
+        },
       });
     }
   };
@@ -55,28 +58,28 @@ export default function UploadCsv() {
     if (!plotId) return alert('Please select a Plot.');
     if (!speciesId) return alert('Please select a Species to apply to this batch.');
     setUploadErrors([]);
-    
-    // Inject species_id into each row for the backend parser
+    setUploadResult(null);
+
     const rows = data.map(row => ({ ...row, species_id: speciesId }));
 
     try {
       const res = await api.post('/trees/csv', {
         plot_id: plotId,
         file_name: file?.name,
-        rows
+        rows,
       });
-      
+
       if (res.data.successCount > 0) {
-        alert(`Import complete! Successfully saved ${res.data.successCount} tree records.`);
+        setUploadResult({ batchId: res.data.batchId, successCount: res.data.successCount });
       }
-      
+
       if (res.data.errors && res.data.errors.length > 0) {
         setUploadErrors(res.data.errors);
       } else {
         setFile(null);
         setData([]);
       }
-    } catch (error) {
+    } catch {
       alert('Failed to import data');
     }
   };
@@ -89,22 +92,38 @@ export default function UploadCsv() {
       </div>
 
       <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm space-y-6">
-        
-        {/* Step 1: Upload */}
+
+        {/* Step 1: Drop zone */}
         <div className="border-2 border-dashed border-gray-200 rounded-lg p-8 flex flex-col items-center justify-center text-center bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer relative">
-          <input 
-            type="file" 
-            accept=".csv,.json" 
-            onChange={handleFileUpload} 
+          <input
+            type="file"
+            accept=".csv,.json"
+            onChange={handleFileUpload}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           />
           <UploadCloud className="text-brand-green mb-4" size={48} />
-          <p className="text-lg font-medium text-brand-dark">Drag & Drop CSV/JSON or click to browse</p>
+          <p className="text-lg font-medium text-brand-dark">Drag &amp; Drop CSV/JSON or click to browse</p>
           <p className="text-sm text-gray-500 mt-1">Expected headers/keys: Longitude, Latitude, Dist_tree, Dia, Height</p>
         </div>
 
-        {/* Step 2: Mapping & Preview */}
-        {file && data.length > 0 && (
+        {/* Success + Blockchain Status (shown after successful import) */}
+        {uploadResult && (
+          <div className="space-y-3 pt-4 border-t border-gray-100">
+            <div className="flex items-center gap-2 text-brand-green">
+              <CheckCircle size={20} />
+              <span className="font-semibold">
+                Import complete — {uploadResult.successCount} tree records saved &amp; carbon calculated.
+              </span>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500 mb-2 font-medium uppercase tracking-wide">⛓️ Blockchain Anchoring Status</p>
+              <BlockchainStatus batchId={uploadResult.batchId} />
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Mapping & Preview (shown before import) */}
+        {file && data.length > 0 && !uploadResult && (
           <div className="space-y-6 pt-4 border-t border-gray-100">
             <div className="flex items-center gap-2 text-brand-green">
               <CheckCircle size={20} />
@@ -114,7 +133,7 @@ export default function UploadCsv() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Assign to Plot *</label>
-                <SearchableSelect 
+                <SearchableSelect
                   options={plots.map(p => ({ value: p.id, label: p.plot_name }))}
                   value={plotId}
                   onChange={setPlotId}
@@ -123,7 +142,7 @@ export default function UploadCsv() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Assign Default Species *</label>
-                <SearchableSelect 
+                <SearchableSelect
                   options={species.map(s => ({ value: s.id, label: s.common_name }))}
                   value={speciesId}
                   onChange={setSpeciesId}
@@ -159,29 +178,31 @@ export default function UploadCsv() {
             </div>
 
             <div className="flex justify-end pt-4">
-              <button 
+              <button
                 onClick={handleImport}
                 className="bg-brand-dark text-white px-6 py-2 rounded-lg hover:bg-gray-800 transition-colors shadow-sm"
               >
                 Import and Calculate Carbon
               </button>
             </div>
-            
+
             {uploadErrors.length > 0 && (
               <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-lg max-h-64 overflow-y-auto">
                 <h3 className="text-red-800 font-bold mb-2">Import Failed for {uploadErrors.length} rows</h3>
                 <ul className="list-disc pl-5 text-sm text-red-700 space-y-2">
                   {uploadErrors.slice(0, 10).map((err, idx) => (
                     <li key={idx}>
-                      <strong>Row {err.row}:</strong> {err.errors.join(", ")}
-                      <br/>
+                      <strong>Row {err.row}:</strong> {err.errors.join(', ')}
+                      <br />
                       <span className="text-xs text-red-500 font-mono">
                         Data: {JSON.stringify(err.data)}
                       </span>
                     </li>
                   ))}
                   {uploadErrors.length > 10 && (
-                    <li className="text-gray-500 italic font-medium">...and {uploadErrors.length - 10} more rows over limit.</li>
+                    <li className="text-gray-500 italic font-medium">
+                      ...and {uploadErrors.length - 10} more rows over limit.
+                    </li>
                   )}
                 </ul>
               </div>

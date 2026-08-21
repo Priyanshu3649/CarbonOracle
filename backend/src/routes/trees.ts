@@ -4,6 +4,7 @@ import { calculateCarbon } from '../services/calculationService';
 import crypto from 'crypto';
 import { normalizeCsvRow, validateTreeData } from '../services/parserService';
 import { activeRoverPlotId, activeRoverSpeciesId, setActiveRoverConfig } from '../websocket';
+import { orchestrateBlockchainAnchor } from '../services/blockchain/blockchain.service';
 
 const router = Router();
 
@@ -175,6 +176,13 @@ router.post('/csv', async (req, res) => {
     }
 
     res.json({ message: 'Upload complete', successCount, errors, batchId: batch.id });
+
+    // Automatically anchor this batch on Polygon Amoy (fires async, does not block response)
+    if (successCount > 0) {
+      orchestrateBlockchainAnchor(batch.id).catch((err) => {
+        console.error(`[blockchain] Background anchor failed for batch ${batch.id}:`, err.message);
+      });
+    }
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Failed to process CSV/JSON upload' });
