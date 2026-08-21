@@ -24,7 +24,8 @@ function calculateCarbon(dbh: number, height: number, wd: number) {
 
 async function main() {
   // Clear existing
-  await prisma.treeRecord.deleteMany()
+  await prisma.treeMeasurement.deleteMany()
+  await prisma.tree.deleteMany()
   await prisma.uploadBatch.deleteMany()
   await prisma.species.deleteMany()
   await prisma.plot.deleteMany()
