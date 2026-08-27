@@ -28,7 +28,7 @@ async function main() {
 
   if (balance === 0n) {
     throw new Error(
-      "Insufficient Polygon Amoy test POL. Visit https://faucet.polygon.technology to get test tokens."
+      `Insufficient POL balance on ${process.env.POLYGON_NETWORK}.`
     );
   }
 
@@ -47,8 +47,8 @@ async function main() {
   console.log("\n✅ CarbonOracleRegistry deployed!");
   console.log(`   Contract Address : ${address}`);
   console.log(`   Transaction Hash : ${deployTx?.hash}`);
-  console.log(`   Network          : Polygon Amoy (chain 80002)`);
-  console.log(`   Block Explorer   : https://amoy.polygonscan.com/address/${address}`);
+  console.log(`   Network          : ${process.env.POLYGON_NETWORK} (chain ${process.env.POLYGON_CHAIN_ID})`);
+  console.log(`   Block Explorer   : ${process.env.BLOCK_EXPLORER_URL}/address/${address}`);
   console.log("\n🔧 Add this to your backend/.env:");
   console.log(`   CARBON_ORACLE_CONTRACT_ADDRESS=${address}`);
 
@@ -56,8 +56,8 @@ async function main() {
     contractName: "CarbonOracleRegistry",
     address,
     deployer: deployer.address,
-    network: "polygon-amoy",
-    chainId: 80002,
+    network: process.env.POLYGON_NETWORK || "polygon",
+    chainId: parseInt(process.env.POLYGON_CHAIN_ID || "137"),
     transactionHash: deployTx?.hash,
     deployedAt: new Date().toISOString(),
   };

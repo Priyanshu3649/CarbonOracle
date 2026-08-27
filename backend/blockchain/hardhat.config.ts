@@ -35,7 +35,8 @@ const config: HardhatUserConfig = {
   },
   etherscan: {
     apiKey: {
-      amoyCustom: ETHERSCAN_API_KEY,
+      polygonAmoy: process.env.ETHERSCAN_API_KEY || "VCKNQN7H1Q4PKJZ3IF52ZPK26MYM6AKASK",
+      amoyCustom: process.env.ETHERSCAN_API_KEY || "VCKNQN7H1Q4PKJZ3IF52ZPK26MYM6AKASK",
     },
     customChains: [
       {
